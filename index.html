@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#07080a" />
+<title>Triune · Troy Clarke</title>
+<meta name="description" content="Triune: event-driven system simulating a self-adapting platform. TypeScript, NATS JetStream, PostgreSQL, Redis, React." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script>
+  (function () {
+    var t = "dark";
+    try { if (localStorage.getItem("tchq-theme") === "light") t = "light"; } catch (e) {}
+    document.documentElement.setAttribute("data-theme", t);
+  })();
+</script>
+<style>
+  :root, [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #07080a; --surface: #0e1013; --surface-2: #15181c;
+    --border: rgba(255,255,255,.08); --border-strong: rgba(255,255,255,.16);
+    --text: #ecedef; --text-2: #b3b8c0; --muted: #6f7681; --heading: #fff;
+    --accent: #c4ff3d; --accent-text: #07080a; --accent-dim: rgba(196,255,61,.12);
+    --good: #c4ff3d; --grid: rgba(255,255,255,.035); --header: rgba(7,8,10,.8);
+  }
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg: #fafaf9; --surface: #fff; --surface-2: #f1f1ef;
+    --border: rgba(0,0,0,.09); --border-strong: rgba(0,0,0,.18);
+    --text: #0b0c0e; --text-2: #3f444b; --muted: #6b717b; --heading: #07080a;
+    --accent: #4d7c0f; --accent-text: #fff; --accent-dim: rgba(77,124,15,.1);
+    --good: #4d7c0f; --grid: rgba(0,0,0,.045); --header: rgba(250,250,249,.85);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; transition: background-color .3s, color .3s;
+  }
+  ::selection { background: #c4ff3d; color: #07080a; }
+  a { color: inherit; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+  .bg-grid {
+    position: absolute; inset: 0 0 auto 0; height: 760px; pointer-events: none; z-index: -1;
+    background-image: linear-gradient(to right, var(--grid) 1px, transparent 1px),
+                      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 40%, transparent 100%);
+            mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, #000 40%, transparent 100%);
+  }
+
+  /* header */
+  header.top { position: sticky; top: 0; z-index: 10; background: var(--header); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .name { font-weight: 600; letter-spacing: -.01em; text-decoration: none; color: var(--heading); }
+  .hdr-right { display: flex; gap: 8px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px;
+    border: 1px solid var(--border-strong); border-radius: 6px; background: none; color: var(--text);
+    font: 500 13px "JetBrains Mono", monospace; text-decoration: none; cursor: pointer; transition: .2s;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.icon { width: 34px; padding: 0; justify-content: center; }
+  .btn.solid { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  .btn.solid:hover { color: var(--accent-text); filter: brightness(1.05); }
+  svg { width: 16px; height: 16px; }
+
+  /* hero */
+  .hero { padding: 72px 0 40px; }
+  .eyebrow { font-size: 12px; color: var(--muted); }
+  .eyebrow b { color: var(--accent); font-weight: 500; }
+  h1 { font-size: clamp(44px, 8vw, 80px); line-height: 1; letter-spacing: -.045em; margin: 16px 0 0; color: var(--heading); }
+  .lede { font-size: 20px; color: var(--text-2); max-width: 680px; margin: 22px 0 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+  .actions .btn { height: 42px; padding: 0 16px; }
+
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 48px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
+  .fact { padding: 18px 20px; border-right: 1px solid var(--border); }
+  .fact:last-child { border-right: 0; }
+  .fact dt { font: 11px "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .fact dd { margin: 6px 0 0; font-weight: 500; }
+
+  /* sections */
+  section.block { padding: 64px 0; border-top: 1px solid var(--border); }
+  .label { font: 12px "JetBrains Mono", monospace; color: var(--muted); }
+  .label b { color: var(--accent); font-weight: 500; }
+  h2 { font-size: clamp(28px, 4vw, 40px); letter-spacing: -.03em; line-height: 1.1; margin: 10px 0 18px; color: var(--heading); }
+  p { color: var(--text-2); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+  .prose p { margin: 0 0 14px; font-size: 17px; }
+
+  /* pipeline */
+  .pipeline { list-style: none; padding: 0; margin: 28px 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; counter-reset: step; }
+  .pipeline li { position: relative; padding: 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  .pipeline li::before { counter-increment: step; content: counter(step, decimal-leading-zero); font: 12px "JetBrains Mono", monospace; color: var(--accent); }
+  .pipeline h3 { margin: 6px 0 4px; font-size: 16px; color: var(--heading); }
+  .pipeline p { margin: 0; font-size: 14px; line-height: 1.5; }
+
+  /* terminal */
+  .term { border: 1px solid var(--border-strong); border-radius: 12px; background: #0b0d10; color: #d6d9de; overflow: hidden; box-shadow: 0 30px 70px -35px rgba(0,0,0,.7); }
+  .term-bar { display: flex; align-items: center; gap: 7px; padding: 11px 14px; border-bottom: 1px solid rgba(255,255,255,.08); font: 12px "JetBrains Mono", monospace; color: #7d838c; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .term pre { margin: 0; padding: 18px 20px; font: 13px/1.7 "JetBrains Mono", monospace; overflow-x: auto; }
+  .term .p { color: #c4ff3d; } .term .g { color: #c4ff3d; } .term .d { color: #7d838c; } .term .w { color: #fff; }
+
+  /* architecture */
+  .arch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 28px; }
+  .node { border: 1px solid var(--border); border-radius: 10px; padding: 18px; background: var(--surface); }
+  .node.wide { grid-column: span 3; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: center; }
+  .node h3 { margin: 0; font-size: 16px; color: var(--heading); }
+  .node .kind { font: 11px "JetBrains Mono", monospace; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+  .node p { margin: 6px 0 0; font-size: 14px; line-height: 1.5; }
+  .flow { text-align: center; font: 12px "JetBrains Mono", monospace; color: var(--muted); grid-column: span 3; }
+
+  /* decisions */
+  .decisions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 28px; }
+  .decision { border: 1px solid var(--border); border-radius: 10px; padding: 20px; background: var(--surface); }
+  .decision h3 { margin: 0 0 6px; font-size: 17px; color: var(--heading); }
+  .decision p { margin: 0; font-size: 15px; line-height: 1.55; }
+
+  /* library */
+  .lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 24px; }
+  .exp { display: flex; gap: 12px; align-items: baseline; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 14px; }
+  .exp .id { font: 11px "JetBrains Mono", monospace; color: var(--muted); flex: none; }
+  .exp .cat { display: block; font: 11px "JetBrains Mono", monospace; color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+  .chip { font: 12px "JetBrains Mono", monospace; padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; color: var(--text-2); }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font: 12px "JetBrains Mono", monospace; padding: 3px 8px; border: 1px solid var(--border); border-radius: 5px; color: var(--text-2); }
+
+  .list { list-style: none; padding: 0; margin: 0; }
+  .list li { padding: 10px 0; border-bottom: 1px solid var(--border); color: var(--text-2); font-size: 15px; }
+  .list li:first-child { border-top: 1px solid var(--border); }
+  .mono-list li { display: flex; justify-content: space-between; gap: 16px; }
+  .mono-list li span { font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--text); }
+  .hero { padding: 56px 0 32px; }
+  section.block { padding: 44px 0; }
+  h2 { font-size: 24px; margin: 0 0 18px; }
+  footer { border-top: 1px solid var(--border); padding: 32px 0 48px; font: 12px "JetBrains Mono", monospace; color: var(--muted); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  footer a { color: var(--text-2); text-decoration: none; } footer a:hover { color: var(--accent); }
+
+  @media (max-width: 860px) {
+    .facts { grid-template-columns: 1fr 1fr; }
+    .fact:nth-child(2) { border-right: 0; }
+    .fact:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+    .cols, .decisions { grid-template-columns: 1fr; }
+    .pipeline { grid-template-columns: 1fr 1fr; }
+    .arch { grid-template-columns: 1fr; }
+    .node.wide, .flow { grid-column: auto; }
+  }
+  @media (max-width: 520px) {
+    .pipeline { grid-template-columns: 1fr; }
+    .hero { padding-top: 48px; }
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="name" href="https://troyclarke2026.netlify.app">Troy Clarke</a>
+    <div class="hdr-right">
+      <button class="btn icon" id="theme" type="button" aria-label="Toggle light or dark mode"></button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>Triune</h1>
+    <p class="lede">Event-driven system that simulates a self-adapting software platform. Services process a live event stream, track which components are busy, and propose, approve or retire components through a single orchestrator, with every step recorded.</p>
+    <dl class="facts">
+      <div class="fact"><dt>Back end</dt><dd>TypeScript · Node.js · Express · WebSockets</dd></div>
+      <div class="fact"><dt>Messaging</dt><dd>NATS JetStream</dd></div>
+      <div class="fact"><dt>Data</dt><dd>PostgreSQL (ltree) · Redis</dd></div>
+      <div class="fact"><dt>Front end</dt><dd>React · Vite</dd></div>
+    </dl>
+  </section>
+
+  <section class="block">
+    <h2>Event flow</h2>
+    <div class="term" aria-label="Triune event flow">
+      <div class="term-bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>&nbsp; architecture</div>
+<pre><span class="d">module.&lt;type&gt;</span>  <span class="d">(any producer)</span>
+      │
+      ▼
+<span class="w">mesh-router</span> → <span class="w">mesh-enricher</span> → <span class="w">mesh-transformer</span> → <span class="w">mesh-observer</span>
+                                                         │  <span class="d">lineage · heat · replay</span>
+                                                         ▼
+                                                  <span class="w">organism-core</span>
+                                    <span class="d">orchestrator · pattern engine · registry</span>
+                                    <span class="d">growth log · REST :4101 · WebSocket :4100</span>
+                                                         │
+                                                         ▼
+                                                 <span class="g">React dashboard</span></pre>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="cols">
+      <div>
+        <h2>Features</h2>
+        <ul class="list">
+          <li>Durable JetStream consumers with explicit ack; no events lost when a service restarts</li>
+          <li>Event lineage DAG in Postgres (ltree, multi-parent)</li>
+          <li>Per-module activity "heat" in Redis with atomic updates and decay</li>
+          <li>Rule-based patterns that propose new modules or retire idle ones</li>
+          <li>Single-writer orchestrator with a durable proposal and decision log</li>
+          <li>Pending decisions re-evaluated after a crash</li>
+          <li>Live state over WebSockets; REST API</li>
+          <li>Later phases: concept graph, zones, strategy planner, fixed-weight ML forecast, decision feedback</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Structure</h2>
+        <ul class="list mono-list">
+          <li><span>shared</span>Types, config, NATS/Postgres/Redis clients</li>
+          <li><span>mesh-router</span>Assigns IDs and correlation</li>
+          <li><span>mesh-enricher</span>Tags patterns</li>
+          <li><span>mesh-transformer</span>Normalizes payloads</li>
+          <li><span>mesh-observer</span>Lineage, replay buffer, heat</li>
+          <li><span>organism-core</span>Orchestrator, patterns, APIs</li>
+          <li><span>client</span>React dashboard</li>
+          <li><span>infra</span>Postgres schema, Docker, Kubernetes</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Patterns</h2>
+    <ul class="list mono-list">
+      <li><span>Hot module</span>Sustained high activity → propose a scale-out module</li>
+      <li><span>Anomaly bloom</span>3+ related anomalies in 15s → propose an anomaly handler</li>
+      <li><span>Drift</span>Model-drift event → propose a retrained version</li>
+      <li><span>Correlated burst</span>Multi-parent event → spread activity across sources</li>
+      <li><span>Collapse</span>Activity decays to zero → retire the module</li>
+    </ul>
+    <p style="font-size:14px;margin-top:18px">Demo traffic comes from a built-in synthetic event generator. Docker Compose and Kubernetes manifests included; Temporal workflow engine available as an option.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© <span id="yr"></span> Troy Clarke</span>
+    <span><a href="https://troyclarke2026.netlify.app">portfolio</a> &nbsp;·&nbsp; source available on request</span>
+  </div>
+</footer>
+
+<script>
+  document.getElementById("yr").textContent = new Date().getFullYear();
+  var btn = document.getElementById("theme");
+  var sun = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+  var moon = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>';
+  function paint() {
+    var t = document.documentElement.getAttribute("data-theme");
+    btn.innerHTML = t === "dark" ? sun : moon;
+    var m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.setAttribute("content", t === "dark" ? "#07080a" : "#fafaf9");
+  }
+  btn.addEventListener("click", function () {
+    var t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", t);
+    try { localStorage.setItem("tchq-theme", t); } catch (e) {}
+    paint();
+  });
+  paint();
+</script>
+</body>
+</html>
